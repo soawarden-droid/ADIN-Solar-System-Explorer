@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADIN Solar System Explorer — منظومه شمسی</title>
+<meta name="description" content="Interactive solar system explorer with real planet data in English and Dari. One HTML file, works offline. Built by ADIN.">
+<style>
+  :root{
+    --bg:#050914; --panel:#0c1428; --panel2:#101c38; --line:#1e2c52;
+    --text:#eaf0ff; --muted:#9db0d8; --accent:#4da3ff; --accent2:#ffb347;
+    --good:#3ddc97; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+    background:radial-gradient(1200px 600px at 70% -10%,#13265c 0%,var(--bg) 55%);color:var(--text);min-height:100vh}
+  header{max-width:1180px;margin:0 auto;padding:26px 18px 6px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(145deg,#1b3a7d,#0a1a3d);
+    border:1px solid var(--line);display:grid;place-items:center;font-size:26px}
+  h1{font-size:clamp(22px,4vw,34px);margin:0;line-height:1.15}
+  .sub{color:var(--muted);margin:4px 0 0;font-size:15px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button,select,input{font:inherit}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;
+    padding:8px 16px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--accent)}
+  .btn.active{background:var(--accent);color:#04122e;font-weight:700;border-color:var(--accent)}
+  main{max-width:1180px;margin:0 auto;padding:14px 18px 30px}
+  .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px}
+  .card h2{margin:0 0 6px;font-size:19px}
+  .hint{color:var(--muted);font-size:13.5px;margin:0 0 10px;line-height:1.5}
+  canvas#sky{width:100%;aspect-ratio:1/1;display:block;border-radius:12px;background:#03060f;cursor:pointer}
+  .speedrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:14px}
+  input[type=range]{accent-color:var(--accent);width:170px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+  .chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+    color:var(--text);border-radius:999px;padding:7px 14px 7px 9px;cursor:pointer}
+  [dir=rtl] .chip{padding:7px 9px 7px 14px}
+  .chip:hover{border-color:var(--accent)}
+  .chip.active{border-color:var(--accent2);background:#1a2447}
+  .dot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -4px -3px 6px rgba(0,0,0,.55)}
+  .planet-head{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+  .bigball{width:74px;height:74px;border-radius:50%;flex:none;box-shadow:inset -16px -12px 26px rgba(0,0,0,.6),0 0 26px rgba(77,163,255,.25)}
+  .planet-head h2{font-size:28px;margin:0}
+  .planet-head .fa-name{color:var(--accent2);font-size:18px}
+  .fact{background:#0a1a3d;border:1px solid var(--line);border-inline-start:4px solid var(--accent2);
+    border-radius:10px;padding:11px 13px;line-height:1.6;margin:12px 0}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .stat .k{color:var(--muted);font-size:12.5px}
+  .stat .v{font-size:17px;font-weight:700;margin-top:2px}
+  .stat .v small{font-weight:400;color:var(--muted);font-size:12.5px}
+  .you{margin-top:14px;border-top:1px dashed var(--line);padding-top:13px}
+  .you h3{margin:0 0 9px;font-size:16px}
+  .yourow{display:flex;gap:10px;flex-wrap:wrap}
+  .field{flex:1;min-width:120px}
+  .field label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+  .field input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);padding:10px 12px}
+  .youresult{margin-top:11px;line-height:1.7;background:#071631;border:1px solid var(--line);
+    border-radius:10px;padding:11px 13px}
+  .youresult b{color:var(--accent2)}
+  section.block{margin-top:16px}
+  .sizes{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:12px 4px 2px}
+  .sizeitem{text-align:center}
+  .sizeball{border-radius:50%;margin:0 auto;box-shadow:inset -8px -6px 14px rgba(0,0,0,.6)}
+  .sizeitem .nm{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .distrow{display:grid;grid-template-columns:96px 1fr 190px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+  @media(max-width:640px){.distrow{grid-template-columns:78px 1fr}.distrow .dv{grid-column:2}}
+  .bar{height:12px;border-radius:99px;background:linear-gradient(90deg,var(--accent),#7cc4ff);min-width:4px}
+  .dv{color:var(--muted)}
+  footer{max-width:1180px;margin:0 auto;padding:6px 18px 34px;color:var(--muted);font-size:14px;text-align:center}
+  footer a{color:var(--accent);text-decoration:none}
+  #testbox{display:none;white-space:pre-wrap;background:#04122e;border:1px solid var(--good);
+    border-radius:12px;padding:14px;margin-top:16px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.6}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🪐</div>
+    <div>
+      <h1 id="t-title">Solar System Explorer</h1>
+      <p class="sub" id="t-sub">Real planet data, simple words — tap a planet to explore it.</p>
+    </div>
+  </div>
+  <div class="controls" role="group" aria-label="Language">
+    <button class="btn active" id="lang-en" type="button">English</button>
+    <button class="btn" id="lang-fa" type="button">دری</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <div class="card">
+      <canvas id="sky" width="720" height="720" aria-label="Animated solar system. Use the planet buttons below to choose a planet."></canvas>
+      <div class="speedrow">
+        <button class="btn" id="pauseBtn" type="button">⏸ <span id="t-pause">Pause</span></button>
+        <label for="speed"><span id="t-speed">Speed</span>: <b id="speedVal">1×</b></label>
+        <input type="range" id="speed" min="0" max="50" step="1" value="1">
+        <label><input type="checkbox" id="labels" checked> <span id="t-labels">Names</span></label>
+      </div>
+      <p class="hint" id="t-scale-note" style="margin-top:10px"></p>
+      <div class="chips" id="chips" role="group" aria-label="Planets"></div>
+    </div>
+
+    <div class="card" id="detail" aria-live="polite"></div>
+  </div>
+
+  <section class="card block">
+    <h2 id="t-size-title">True size comparison</h2>
+    <p class="hint" id="t-size-hint"></p>
+    <div class="sizes" id="sizes"></div>
+  </section>
+
+  <section class="card block">
+    <h2 id="t-dist-title">How far from the Sun?</h2>
+    <p class="hint" id="t-dist-hint"></p>
+    <div id="distances"></div>
+  </section>
+
+  <div id="testbox"></div>
+</main>
+
+<footer>
+  <span id="t-footer">Built by ADIN</span> — <a href="https://adin-company.netlify.app" target="_blank" rel="noopener">adin-company.netlify.app</a>
+  · <span id="t-offline">One HTML file · works offline · nothing leaves your device</span>
+</footer>
+
+<script>
+"use strict";
+/* Real data (NASA planetary fact sheet values, rounded).
+   diam = km, dist = million km from Sun, au, period = Earth days per orbit,
+   rotation = hours per spin (negative = spins backwards), moons = known count,
+   temp = average °C, gravity = relative to Earth (Earth = 1). */
+const PLANETS = [
+ {id:"mercury", en:"Mercury", fa:"عطارد", color:"#b8a89a", diam:4879,   dist:57.9,   au:0.39, period:88,    rotation:1407.6, moons:"0",            temp:167,  gravity:0.38,
+  factEn:"The smallest planet and the closest to the Sun. A year here is only 88 Earth days, but one day-night cycle lasts about 176 Earth days.",
+  factFa:"کوچک‌ترین سیاره و نزدیک‌ترین به خورشید است. یک سال در اینجا تنها ۸۸ روز زمینی است، اما یک شبانه‌روز آن حدود ۱۷۶ روز زمینی طول می‌کشد."},
+ {id:"venus", en:"Venus", fa:"زهره", color:"#e8c47c", diam:12104,  dist:108.2,  au:0.72, period:224.7, rotation:-2802,  moons:"0",            temp:464,  gravity:0.91,
+  factEn:"The hottest planet — thick clouds trap the heat like a blanket. It also spins backwards, and so slowly that its day is longer than its year.",
+  factFa:"گرم‌ترین سیاره است؛ ابرهای غلیظ گرما را مثل کمپل نگه می‌دارند. برعکس هم می‌چرخد و آن‌قدر آهسته که روزش از سالش درازتر است."},
+ {id:"earth", en:"Earth", fa:"زمین", color:"#4da3ff", diam:12756,  dist:149.6,  au:1.00, period:365.25,rotation:23.9,   moons:"1",            temp:15,   gravity:1.00,
+  factEn:"Our home — the only planet known to have life, liquid-water oceans on the surface, and air we can breathe.",
+  factFa:"خانهٔ ما است؛ تنها سیاره‌ای که می‌دانیم زندگی، اقیانوس‌های آب مایع و هوای قابل تنفس دارد."},
+ {id:"mars", en:"Mars", fa:"مریخ", color:"#e07a4a", diam:6792,   dist:227.9,  au:1.52, period:687,   rotation:24.6,   moons:"2",            temp:-65,  gravity:0.38,
+  factEn:"The red planet — its colour comes from rusty iron in the soil. It has the tallest volcano in the solar system, Olympus Mons.",
+  factFa:"سیارهٔ سرخ است؛ رنگش از آهن زنگ‌زده در خاکش می‌آید. بلندترین آتشفشان منظومهٔ شمسی، اولیمپوس مونس، در اینجا است."},
+ {id:"jupiter", en:"Jupiter", fa:"مشتری", color:"#d8b48f", diam:142984, dist:778.6,  au:5.20, period:4331,  rotation:9.9,    moons:"95",           temp:-110, gravity:2.53,
+  factEn:"The giant — more than 1,300 Earths could fit inside it. Its Great Red Spot is a storm bigger than Earth that has raged for centuries.",
+  factFa:"غول منظومه است؛ بیش از ۱۳۰۰ زمین درونش جا می‌شود. لکهٔ سرخ بزرگش طوفانی بزرگ‌تر از زمین است که قرن‌ها ادامه دارد."},
+ {id:"saturn", en:"Saturn", fa:"زحل", color:"#e6cf9e", diam:120536, dist:1433.5, au:9.54, period:10747, rotation:10.7,   moons:"274 (2025)",   temp:-140, gravity:1.07, rings:true,
+  factEn:"Famous for its bright rings, made of countless pieces of ice and rock. Saturn is so light for its size that it would float in a big enough ocean.",
+  factFa:"به حلقه‌های روشنش مشهور است که از تکه‌های بی‌شمار یخ و سنگ ساخته شده‌اند. زحل نسبت به اندازه‌اش آن‌قدر سبک است که در یک اقیانوس بزرگ شناور می‌ماند."},
+ {id:"uranus", en:"Uranus", fa:"اورانوس", color:"#9fe3e0", diam:51118,  dist:2872.5, au:19.19,period:30589, rotation:-17.2,  moons:"28",           temp:-195, gravity:0.89,
+  factEn:"An ice giant that rolls around the Sun on its side — its axis is tilted about 98 degrees, like a ball rolling along its orbit.",
+  factFa:"یک غول یخی است که به پهلو دور خورشید می‌غلتد؛ محور آن حدود ۹۸ درجه کج است، مثل توپی که در مدارش می‌غلتد."},
+ {id:"neptune", en:"Neptune", fa:"نپتون", color:"#5b7fff", diam:49528,  dist:4495.1, au:30.07,period:59800, rotation:16.1,   moons:"16",           temp:-200, gravity:1.14,
+  factEn:"The farthest planet, deep blue and stormy — its winds are the fastest in the solar system, up to about 2,000 km/h.",
+  factFa:"دورترین سیاره است؛ آبی عمیق و طوفانی، و بادهایش سریع‌ترین بادهای منظومهٔ شمسی‌اند، تا حدود ۲۰۰۰ کیلومتر در ساعت."}
+];
+const C_KM_S = 299792; // speed of light, km/s
+
+const STR = {
+ en:{title:"Solar System Explorer", sub:"Real planet data, simple words — tap a planet to explore it.",
+   pause:"Pause", play:"Play", speed:"Speed", labels:"Names",
+   scaleNote:"Honest note: planet sizes and orbit distances are squeezed so everything fits on your screen — real space is far emptier. Orbit speeds keep their true ratios (Mercury really does race; Neptune crawls). True sizes and distances are in the panels below.",
+   sizeTitle:"True size comparison",
+   sizeHint:"These circles keep the real size ratios. Jupiter is about 11× wider than Earth — and Mercury is a speck. The Sun (not shown) is about 10× wider than Jupiter again.",
+   distTitle:"How far from the Sun?",
+   distHint:"Bar lengths use a squeezed (log) scale, or Neptune's bar would run off the page. The numbers are real: distance, and how long sunlight takes to arrive.",
+   diameter:"Diameter", distance:"Distance from Sun", year:"One year (orbit)", day:"One spin (day)",
+   moons:"Known moons", temp:"Average temperature", gravity:"Gravity (Earth = 1)", light:"Sunlight travel time",
+   km:"km", mkm:"million km", earthDays:"Earth days", earthYears:"Earth years", hours:"hours",
+   backwards:"spins backwards", minutes:"min", sec:"sec",
+   youTitle:"You on this planet", yourAge:"Your age (Earth years)", yourWeight:"Your weight (kg)",
+   ageLine:(a,p)=>`You would be <b>${a}</b> years old on ${p}.`,
+   weightLine:(w,p)=>`You would weigh about <b>${w} kg</b> on ${p}.`,
+   birthdays:(n,p)=>`That is <b>${n}</b> birthdays there so far.`,
+   footer:"Built by ADIN", offline:"One HTML file · works offline · nothing leaves your device",
+   earthsWide:(n)=>`${n}× Earth wide`},
+ fa:{title:"کاوشگر منظومهٔ شمسی", sub:"معلومات واقعی سیاره‌ها با کلمات ساده — روی یک سیاره بزنید تا آن را ببینید.",
+   pause:"توقف", play:"ادامه", speed:"سرعت", labels:"نام‌ها",
+   scaleNote:"یادداشت صادقانه: اندازهٔ سیاره‌ها و فاصلهٔ مدارها فشرده شده‌اند تا همه در صفحه جا شوند — فضای واقعی بسیار خالی‌تر است. سرعت مدارها نسبت واقعی خود را دارند. اندازه و فاصلهٔ واقعی در بخش‌های پایین آمده است.",
+   sizeTitle:"مقایسهٔ اندازهٔ واقعی",
+   sizeHint:"این دایره‌ها نسبت واقعی اندازه را نگه می‌دارند. مشتری حدود ۱۱ برابر زمین پهن است و عطارد یک نقطهٔ کوچک است. خورشید (نشان داده نشده) باز هم حدود ۱۰ برابر مشتری پهن است.",
+   distTitle:"چقدر از خورشید دور است؟",
+   distHint:"درازای میله‌ها با مقیاس فشرده است، وگرنه میلهٔ نپتون از صفحه بیرون می‌رفت. عددها واقعی‌اند: فاصله، و اینکه نور خورشید چقدر وقت می‌گیرد تا برسد.",
+   diameter:"قطر", distance:"فاصله از خورشید", year:"یک سال (مدار)", day:"یک چرخش (روز)",
+   moons:"قمرهای شناخته‌شده", temp:"دمای میانگین", gravity:"جاذبه (زمین = ۱)", light:"وقت رسیدن نور خورشید",
+   km:"کیلومتر", mkm:"میلیون کیلومتر", earthDays:"روز زمینی", earthYears:"سال زمینی", hours:"ساعت",
+   backwards:"برعکس می‌چرخد", minutes:"دقیقه", sec:"ثانیه",
+   youTitle:"شما در این سیاره", yourAge:"سن شما (سال زمینی)", yourWeight:"وزن شما (کیلوگرام)",
+   ageLine:(a,p)=>`سن شما در ${p} <b>${a}</b> سال می‌بود.`,
+   weightLine:(w,p)=>`وزن شما در ${p} حدود <b>${w} کیلوگرام</b> می‌بود.`,
+   birthdays:(n,p)=>`یعنی تا حالا <b>${n}</b> سالگره در آنجا داشته‌اید.`,
+   footer:"ساختهٔ ADIN", offline:"یک فایل HTML · بدون انترنت کار می‌کند · هیچ چیز از وسیلهٔ شما بیرون نمی‌رود",
+   earthsWide:(n)=>`${n} برابر پهنای زمین`}
+};
+
+let lang = "en";
+let selected = PLANETS[2]; // Earth
+let paused = false, speed = 1, simDays = 40;
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const lightMinutes = p => (p.dist*1e6) / C_KM_S / 60;
+const ageOn = (earthAge,p) => earthAge * 365.25 / p.period;
+const weightOn = (kg,p) => kg * p.gravity;
+const name = p => lang==="fa" ? p.fa : p.en;
+const otherName = p => lang==="fa" ? p.en : p.fa;
+
+function applyStrings(){
+  const s = STR[lang];
+  document.documentElement.lang = lang==="fa" ? "fa" : "en";
+  document.documentElement.dir  = lang==="fa" ? "rtl" : "ltr";
+  $("t-title").textContent = s.title; $("t-sub").textContent = s.sub;
+  $("t-pause").textContent = paused ? s.play : s.pause;
+  $("t-speed").textContent = s.speed; $("t-labels").textContent = s.labels;
+  $("t-scale-note").textContent = s.scaleNote;
+  $("t-size-title").textContent = s.sizeTitle; $("t-size-hint").textContent = s.sizeHint;
+  $("t-dist-title").textContent = s.distTitle; $("t-dist-hint").textContent = s.distHint;
+  $("t-footer").textContent = s.footer; $("t-offline").textContent = s.offline;
+  $("lang-en").classList.toggle("active", lang==="en");
+  $("lang-fa").classList.toggle("active", lang==="fa");
+}
+
+function renderChips(){
+  $("chips").innerHTML = PLANETS.map(p=>
+    `<button type="button" class="chip ${p===selected?"active":""}" data-id="${p.id}" aria-pressed="${p===selected}">
+       <span class="dot" style="background:${p.color}"></span>${name(p)}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>select(PLANETS.find(p=>p.id===c.dataset.id)));
+}
+
+function yearText(p){ const s=STR[lang];
+  return p.period<1000 ? `${fmt(Math.round(p.period))} <small>${s.earthDays}</small>`
+                       : `${(p.period/365.25).toFixed(1)} <small>${s.earthYears}</small>`; }
+function dayText(p){ const s=STR[lang], h=Math.abs(p.rotation);
+  const base = h>=48 ? `${(h/24).toFixed(1)} <small>${s.earthDays}</small>` : `${h} <small>${s.hours}</small>`;
+  return p.rotation<0 ? `${base} <small>(${s.backwards})</small>` : base; }
+function lightText(p){ const s=STR[lang], m=lightMinutes(p);
+  return m<60 ? `${m.toFixed(1)} <small>${s.minutes}</small>`
+              : `${Math.floor(m/60)}h ${Math.round(m%60)}m`; }
+
+function renderDetail(){
+  const s=STR[lang], p=selected;
+  const age = parseFloat($("ageIn")?.value) || 27;
+  const weight = parseFloat($("weightIn")?.value) || 70;
+  $("detail").innerHTML = `
+    <div class="planet-head">
+      <div class="bigball" style="background:radial-gradient(circle at 32% 30%, ${p.color}, ${p.color} 55%, #0a1020 130%)"></div>
+      <div><h2>${name(p)}</h2><div class="fa-name">${otherName(p)}</div></div>
+    </div>
+    <div class="fact">${lang==="fa"?p.factFa:p.factEn}</div>
+    <div class="stats">
+      <div class="stat"><div class="k">${s.diameter}</div><div class="v">${fmt(p.diam)} <small>${s.km}</small></div></div>
+      <div class="stat"><div class="k">${s.distance}</div><div class="v">${fmt(p.dist)} <small>${s.mkm} · ${p.au} AU</small></div></div>
+      <div class="stat"><div class="k">${s.year}</div><div class="v">${yearText(p)}</div></div>
+      <div class="stat"><div class="k">${s.day}</div><div class="v">${dayText(p)}</div></div>
+      <div class="stat"><div class="k">${s.moons}</div><div class="v">${p.moons}</div></div>
+      <div class="stat"><div class="k">${s.temp}</div><div class="v">${p.temp}°C</div></div>
+      <div class="stat"><div class="k">${s.gravity}</div><div class="v">${p.gravity}×</div></div>
+      <div class="stat"><div class="k">${s.light}</div><div class="v">${lightText(p)}</div></div>
+    </div>
+    <div class="you">
+      <h3>🧑‍🚀 ${s.youTitle}</h3>
+      <div class="yourow">
+        <div class="field"><label for="ageIn">${s.yourAge}</label>
+          <input id="ageIn" type="number" min="0" max="150" step="any" value="${age}" inputmode="decimal"></div>
+        <div class="field"><label for="weightIn">${s.yourWeight}</label>
+          <input id="weightIn" type="number" min="0" max="500" step="any" value="${weight}" inputmode="decimal"></div>
+      </div>
+      <div class="youresult" id="youResult"></div>
+    </div>`;
+  const upd=()=>{
+    const a=parseFloat($("ageIn").value), w=parseFloat($("weightIn").value);
+    let lines=[];
+    if(isFinite(a)&&a>=0){ const pa=ageOn(a,p);
+      lines.push(s.ageLine(pa>=10?pa.toFixed(1):pa.toFixed(2), name(p)));
+      lines.push(s.birthdays(Math.floor(pa), name(p))); }
+    if(isFinite(w)&&w>0) lines.push(s.weightLine(weightOn(w,p).toFixed(1), name(p)));
+    $("youResult").innerHTML = lines.join("<br>") || "—";
+  };
+  $("ageIn").addEventListener("input",upd);
+  $("weightIn").addEventListener("input",upd);
+  upd();
+}
+
+function renderSizes(){
+  const s=STR[lang], max=150; // Jupiter = 150px, others truly proportional
+  $("sizes").innerHTML = [...PLANETS].sort((a,b)=>b.diam-a.diam).map(p=>{
+    const px=Math.max(4, p.diam/142984*max);
+    return `<div class="sizeitem" title="${name(p)} — ${fmt(p.diam)} ${s.km}">
+      <div class="sizeball" style="width:${px}px;height:${px}px;background:radial-gradient(circle at 32% 30%, ${p.color}, ${p.color} 55%, #0a1020 130%)"></div>
+      <div class="nm">${name(p)}<br>${s.earthsWide((p.diam/12756).toFixed(2).replace(/\.?0+$/,""))}</div></div>`;
+  }).join("");
+}
+
+function renderDistances(){
+  const s=STR[lang];
+  const maxLog=Math.log10(4495.1);
+  $("distances").innerHTML = PLANETS.map(p=>`
+    <div class="distrow">
+      <div><span class="dot" style="display:inline-block;vertical-align:-3px;background:${p.color}"></span> ${name(p)}</div>
+      <div class="bar" style="width:${(Math.log10(p.dist)/maxLog*100).toFixed(1)}%"></div>
+      <div class="dv">${fmt(p.dist)} ${s.mkm} · ☀️ ${lightText(p).replace(/<[^>]+>/g,"")}</div>
+    </div>`).join("");
+}
+
+function select(p){ selected=p; renderChips(); renderDetail(); }
+function setLang(l){ lang=l; applyStrings(); renderChips(); renderDetail(); renderSizes(); renderDistances(); }
+
+/* ---- Canvas animation ---- */
+const cv=$("sky"), ctx=cv.getContext("2d");
+const stars=Array.from({length:220},(_,i)=>({x:(i*137.5)%720, y:(i*89.3)%720, r:(i%3)*0.5+0.4, a:0.25+((i*7)%10)/14}));
+const orbitR = p => 34 + 175*Math.log10(1+p.au);           // squeezed distance scale
+const ballR  = p => 3.5 + 7*Math.log10(p.diam/4000);        // squeezed size scale
+let positions=[];
+function draw(){
+  const W=cv.width, cx=W/2, cy=W/2;
+  ctx.clearRect(0,0,W,W);
+  for(const st of stars){ ctx.globalAlpha=st.a; ctx.fillStyle="#cfe0ff";
+    ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,7); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // orbits
+  for(const p of PLANETS){ ctx.strokeStyle = p===selected ? "rgba(255,179,71,.55)" : "rgba(110,140,210,.22)";
+    ctx.lineWidth = p===selected?1.6:1;
+    ctx.beginPath(); ctx.arc(cx,cy,orbitR(p),0,7); ctx.stroke(); }
+  // Sun
+  const g=ctx.createRadialGradient(cx,cy,2,cx,cy,30);
+  g.addColorStop(0,"#fff3c4"); g.addColorStop(.55,"#ffb347"); g.addColorStop(1,"rgba(255,140,0,0)");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,30,0,7); ctx.fill();
+  ctx.fillStyle="#ffd76e"; ctx.beginPath(); ctx.arc(cx,cy,13,0,7); ctx.fill();
+  if($("labels").checked){ ctx.fillStyle="#ffdf9e"; ctx.font="600 13px system-ui"; ctx.textAlign="center";
+    ctx.fillText(lang==="fa"?"خورشید":"Sun", cx, cy+30); }
+  positions=[];
+  PLANETS.forEach((p,i)=>{
+    const ang = i*2.4 + (simDays/p.period)*Math.PI*2;
+    const x=cx+Math.cos(ang)*orbitR(p), y=cy+Math.sin(ang)*orbitR(p), r=ballR(p);
+    positions.push({p,x,y,r:Math.max(r,14)});
+    if(p.rings){ ctx.strokeStyle="rgba(230,207,158,.85)"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.ellipse(x,y,r*1.9,r*0.55,-0.35,0,7); ctx.stroke(); }
+    const bg=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r*1.15);
+    bg.addColorStop(0,p.color); bg.addColorStop(1,"#0a1020");
+    ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+    if(p===selected){ ctx.strokeStyle="#ffb347"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(x,y,r+5,0,7); ctx.stroke(); }
+    if($("labels").checked){ ctx.fillStyle="#dbe7ff"; ctx.font="12.5px system-ui"; ctx.textAlign="center";
+      ctx.fillText(name(p), x, y-r-7); }
+  });
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(!paused) simDays += dt*speed*(365.25/45); // Earth orbit = 45s at 1x
+  draw();
+  requestAnimationFrame(frame);
+}
+cv.addEventListener("click",e=>{
+  const rect=cv.getBoundingClientRect();
+  const x=(e.clientX-rect.left)/rect.width*cv.width, y=(e.clientY-rect.top)/rect.height*cv.height;
+  let best=null,bd=1e9;
+  for(const pos of positions){ const d=Math.hypot(pos.x-x,pos.y-y);
+    if(d<pos.r+8 && d<bd){bd=d;best=pos.p;} }
+  if(best) select(best);
+});
+$("pauseBtn").onclick=()=>{ paused=!paused; $("pauseBtn").firstChild.textContent = paused?"▶ ":"⏸ ";
+  $("t-pause").textContent = paused?STR[lang].play:STR[lang].pause; };
+$("speed").addEventListener("input",e=>{ speed=+e.target.value; $("speedVal").textContent=speed+"×"; });
+$("lang-en").onclick=()=>setLang("en");
+$("lang-fa").onclick=()=>setLang("fa");
+
+/* ---- init from URL (?planet=saturn&lang=fa) ---- */
+const q=new URLSearchParams(location.search);
+const start=PLANETS.find(p=>p.id===q.get("planet"));
+if(start) selected=start;
+setLang(q.get("lang")==="fa" ? "fa" : "en");
+requestAnimationFrame(frame);
+
+/* ---- built-in self-test (?test=1) ---- */
+if(q.get("test")==="1"){
+  const T=[]; const ok=(n,c)=>T.push(`${c?"PASS":"FAIL"}  ${n}`);
+  ok("8 planets", PLANETS.length===8);
+  ok("order Mercury..Neptune by distance", PLANETS.every((p,i,a)=>i===0||p.dist>a[i-1].dist));
+  ok("Jupiter is largest", Math.max(...PLANETS.map(p=>p.diam))===142984);
+  ok("Mercury is smallest", Math.min(...PLANETS.map(p=>p.diam))===4879);
+  ok("Earth 1 AU / 149.6M km", PLANETS[2].au===1 && PLANETS[2].dist===149.6);
+  ok("sunlight to Earth ≈ 8.3 min", Math.abs(lightMinutes(PLANETS[2])-8.32)<0.05);
+  ok("sunlight to Neptune ≈ 4.1 hours", Math.abs(lightMinutes(PLANETS[7])-250)<3);
+  ok("age 27 on Mercury ≈ 112", Math.abs(ageOn(27,PLANETS[0])-112)<1);
+  ok("age 27 on Neptune ≈ 0.16", Math.abs(ageOn(27,PLANETS[7])-0.165)<0.01);
+  ok("70kg on Jupiter ≈ 177kg", Math.abs(weightOn(70,PLANETS[4])-177.1)<0.2);
+  ok("70kg on Mars ≈ 26.6kg", Math.abs(weightOn(70,PLANETS[3])-26.6)<0.2);
+  ok("Venus & Uranus spin backwards", PLANETS[1].rotation<0 && PLANETS[6].rotation<0);
+  ok("every planet has Dari name + fact", PLANETS.every(p=>p.fa && p.factFa.length>20 && p.factEn.length>20));
+  ok("orbit radii increase outward", PLANETS.every((p,i,a)=>i===0||orbitR(p)>orbitR(a[i-1])));
+  ok("Neptune orbit fits canvas", orbitR(PLANETS[7])<360);
+  ok("detail panel rendered", $("detail").textContent.includes(selected.en)||$("detail").textContent.includes(selected.fa));
+  ok("8 chips rendered", document.querySelectorAll(".chip").length===8);
+  ok("size + distance panels rendered", $("sizes").children.length===8 && $("distances").children.length===8);
+  setLang("fa");
+  ok("Dari mode sets RTL", document.documentElement.dir==="rtl");
+  ok("Dari detail shows زمین/selected Dari name", $("detail").textContent.includes(selected.fa));
+  setLang("en");
+  ok("English mode sets LTR", document.documentElement.dir==="ltr");
+  const pass=T.filter(t=>t.startsWith("PASS")).length;
+  const box=$("testbox"); box.style.display="block";
+  box.textContent=`SELF-TEST ${pass}/${T.length}\n`+T.join("\n");
+  document.title=`TESTS ${pass}/${T.length}`;
+}
+</script>
+</body>
+</html>
